@@ -1,0 +1,722 @@
+{% extends 'base.html.twig' %}
+
+{% block page_title %}Mon Profil - MyAvatar{% endblock %}
+
+{% block page_content %}
+    <style>
+        /* Modal de modification du profil */
+        .profile-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 1000;
+            animation: fadeIn 0.2s ease-out;
+        }
+
+        .profile-modal-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+        }
+
+        .profile-modal-content {
+            position: relative;
+            max-width: 500px;
+            margin: 10vh auto;
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            animation: slideIn 0.3s ease-out;
+            overflow: hidden;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px) scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .profile-modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1.5rem;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .profile-modal-header h3 {
+            margin: 0;
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #111827;
+        }
+
+        .profile-modal-close {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border: none;
+            background: transparent;
+            color: #6b7280;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .profile-modal-close:hover {
+            background-color: #f3f4f6;
+            color: #111827;
+        }
+
+        .profile-modal-form {
+            padding: 1.5rem;
+        }
+
+        .profile-form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .profile-form-group:last-of-type {
+            margin-bottom: 0;
+        }
+
+        .profile-form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: #374151;
+        }
+
+        .profile-form-input {
+            width: 100%;
+            padding: 0.625rem 0.875rem;
+            font-size: 0.9375rem;
+            line-height: 1.5;
+            color: #111827;
+            background-color: #ffffff;
+            border: 1.5px solid #d1d5db;
+            border-radius: 8px;
+            transition: all 0.2s;
+            box-sizing: border-box;
+        }
+
+        .profile-form-input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .profile-form-input::placeholder {
+            color: #9ca3af;
+        }
+
+        .profile-modal-actions {
+            display: flex;
+            gap: 0.75rem;
+            margin-top: 1.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        .profile-btn-cancel,
+        .profile-btn-submit {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.625rem 1.25rem;
+            font-size: 0.9375rem;
+            font-weight: 500;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .profile-btn-cancel {
+            color: #374151;
+            background-color: #f3f4f6;
+        }
+
+        .profile-btn-cancel:hover {
+            background-color: #e5e7eb;
+        }
+
+        .profile-btn-submit {
+            color: #ffffff;
+            background-color: #3b82f6;
+        }
+
+        .profile-btn-submit:hover {
+            background-color: #2563eb;
+        }
+
+        .profile-btn-submit:active {
+            transform: scale(0.98);
+        }
+
+        /* Responsive */
+        @media (max-width: 640px) {
+            .profile-modal-content {
+                margin: 5vh 1rem;
+                max-width: calc(100% - 2rem);
+            }
+
+            .profile-modal-header,
+            .profile-modal-form {
+                padding: 1.25rem;
+            }
+        }
+    </style>
+
+    <div class="profile-page">
+        <div class="profile-card">
+            <div class="card-header">
+                <h1>Mon profil</h1>
+            </div>
+
+            <div class="avatar-section">
+                <div class="avatar-display">
+                    <img src="{{ path('app_avatar_by_hash', {'hash': user.emailHash}) }}"
+                         alt="Photo de profil"
+                         class="avatar-image">
+                </div>
+
+                <div class="profile-info">
+                    <p class="user-name">{{ user.login }}</p>
+                    <p class="user-email">{{ user.adresseEmail }}</p>
+                    {% if user.nomPhotoProfil %}
+                        <span id="visibility-status" class="visibility-badge {% if user.isProfileVisible %}badge-visible{% else %}badge-hidden{% endif %}">
+                            {% if user.isProfileVisible %}
+                                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                                    <circle cx="7" cy="7" r="1.5" fill="currentColor"/>
+                                    <path d="M2 7C2 7 3.5 4.5 7 4.5C10.5 4.5 12 7 12 7C12 7 10.5 9.5 7 9.5C3.5 9.5 2 7 2 7Z" stroke="currentColor" stroke-width="1.5"/>
+                                </svg>
+                                Profil visible
+                            {% else %}
+                                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                                    <path d="M7 3C4.5 3 2.5 5 2.5 7C2.5 9 4.5 11 7 11C9.5 11 11.5 9 11.5 7C11.5 5 9.5 3 7 3Z" stroke="currentColor" stroke-width="1.5"/>
+                                    <path d="M2.5 2.5L11.5 11.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                                </svg>
+                                Profil masqué
+                            {% endif %}
+                        </span>
+                    {% endif %}
+                </div>
+                <div id="edit-profile-modal" class="profile-modal">
+                    <div class="profile-modal-overlay"></div>
+                    <div class="profile-modal-content">
+                        <div class="profile-modal-header">
+                            <h3>Modifier le profil</h3>
+                            <button type="button" id="edit-close" class="profile-modal-close" aria-label="Fermer">
+                                <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                                    <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                                </svg>
+                            </button>
+                        </div>
+                        <form id="edit-profile-form" class="profile-modal-form">
+                            <div class="profile-form-group">
+                                <label for="edit-name" class="profile-form-label">Nom d'utilisateur</label>
+                                <input id="edit-name" name="name" type="text" class="profile-form-input" placeholder="johndoe" required />
+                            </div>
+                            <div class="profile-form-group">
+                                <label for="edit-email" class="profile-form-label">Adresse e‑mail</label>
+                                <input id="edit-email" name="email" type="email" class="profile-form-input" placeholder="vous@exemple.com" required />
+                            </div>
+                            <div class="profile-modal-actions">
+                                <button type="button" id="edit-cancel" class="profile-btn-cancel">Annuler</button>
+                                <button type="submit" class="profile-btn-submit">
+                                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                        <path d="M3 8L6 11L13 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                    Enregistrer
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                <div class="profile-actions">
+                    {% if is_granted("UTILISATEUR_EDIT", user) %}
+                    <button
+                            id="edit-profile-btn"
+                            class="btn-profile btn-secondary"
+                            type="button"
+                            data-user-id="{{ app.user.id }}"
+                            data-url="{{ path('user_edit', { id: app.user.id }) }}"
+                            data-name="{{ app.user.login }}"
+                            data-email="{{ app.user.adresseEmail }}"
+                            data-csrf="{{ csrf_token('user_edit_' ~ app.user.id) }}"
+                    >
+                        Modifier le profil
+                    </button>
+                    {% endif %}
+
+                    {% if user.nomPhotoProfil %}
+                        <button id="upload-trigger" class="btn-profile btn-primary">
+                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                <path d="M8 11V5M8 5L5.5 7.5M8 5L10.5 7.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M2 10V12C2 13.1 2.9 14 4 14H12C13.1 14 14 13.1 14 12V10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                            </svg>
+                            Modifier la photo
+                        </button>
+                        <button id="toggle-visibility-btn" class="btn-profile btn-secondary">
+                            {% if user.isProfileVisible %}
+                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                    <path d="M8 3C5 3 3 5.5 3 8C3 10.5 5 13 8 13C11 13 13 10.5 13 8C13 5.5 11 3 8 3Z" stroke="currentColor" stroke-width="1.5"/>
+                                    <path d="M3 3L13 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                                </svg>
+                                Masquer
+                            {% else %}
+                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                    <circle cx="8" cy="8" r="2" fill="currentColor"/>
+                                    <path d="M2 8C2 8 4 5 8 5C12 5 14 8 14 8C14 8 12 11 8 11C4 11 2 8 2 8Z" stroke="currentColor" stroke-width="1.5"/>
+                                </svg>
+                                Afficher
+                            {% endif %}
+                        </button>
+                        <form method="post" action="{{ path('app_profile_picture_delete') }}" style="display: inline;">
+                            <button type="submit" class="btn-profile btn-danger" onclick="return confirm('Confirmer la suppression de la photo de profil ?')">
+                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                    <path d="M3 4H13M5 4V3C5 2.5 5.5 2 6 2H10C10.5 2 11 2.5 11 3V4M6.5 7V11M9.5 7V11M4 4H12V13C12 13.5 11.5 14 11 14H5C4.5 14 4 13.5 4 13V4Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                                Supprimer
+                            </button>
+                        </form>
+                    {% else %}
+                        <button id="upload-trigger" class="btn-profile btn-primary btn-large">
+                            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                                <path d="M10 13V7M10 7L7 10M10 7L13 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M3 12V15C3 16.1 3.9 17 5 17H15C16.1 17 17 16.1 17 15V12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                            </svg>
+                            Ajouter une photo de profil
+                        </button>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div id="upload-section" class="upload-section" style="display: none;">
+                <h3>{% if user.nomPhotoProfil %}Modifier{% else %}Ajouter{% endif %} une photo de profil</h3>
+                <form method="post" action="{{ path('app_profile_picture_upload') }}" enctype="multipart/form-data" class="upload-form">
+                    <div class="form-group">
+                        <div class="file-upload-area" id="dropArea">
+                            <div class="file-upload-icon">📸</div>
+                            <div class="file-upload-text">
+                                <span class="file-upload-primary" id="file-text">Cliquez pour choisir une image</span>
+                                <span class="file-upload-secondary">ou glissez-déposez un fichier</span>
+                                <span class="file-upload-hint">JPG, PNG, GIF ou WebP (max 2 Mo)</span>
+                            </div>
+                            <input type="file"
+                                   id="profile_picture"
+                                   name="profile_picture"
+                                   accept="image/jpeg,image/png,image/gif,image/webp"
+                                   required
+                                   class="file-input-hidden">
+                        </div>
+                        <div class="file-name-display" id="fileNameDisplay"></div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" id="cancel-upload" class="btn-profile btn-secondary">Annuler</button>
+                        <button type="submit" class="btn-profile btn-primary">
+                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                <path d="M3 8L6 11L13 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            Enregistrer
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="technical-section">
+                <h3>Informations techniques</h3>
+                <div class="info-grid">
+                    <div class="info-row">
+                        <label>Hash SHA256</label>
+                        <code class="code-block">{{ user.emailHash }}</code>
+                    </div>
+                    <div class="info-row">
+                        <label>URL publique de votre avatar</label>
+                        <div class="url-container">
+                            <code id="avatar-url" class="code-block">{{ url('app_avatar_by_hash', {'hash': user.emailHash}) }}</code>
+                            <button id="copy-url-btn" class="btn-copy" title="Copier l'URL">
+                                <svg id="copy-icon" width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                    <rect x="5" y="5" width="8" height="9" rx="1" stroke="currentColor" stroke-width="1.5"/>
+                                    <path d="M3 11V3C3 2.5 3.5 2 4 2H9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                                </svg>
+                                <svg id="check-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" style="display: none;">
+                                    <path d="M3 8L6 11L13 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="secondary-emails-section">
+                <h3>Emails secondaires</h3>
+                <p class="section-description">Ajoutez des adresses email secondaires qui redirigeront vers le même avatar</p>
+
+                <div class="add-email-form">
+                    <input type="email"
+                           id="new-email-input"
+                           placeholder="exemple@email.com"
+                           class="email-input">
+                    <button id="add-email-btn" class="btn-profile btn-primary">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                            <path d="M8 3V13M3 8H13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                        </svg>
+                        Ajouter
+                    </button>
+                </div>
+
+                <div id="secondary-emails-list" class="secondary-emails-list">
+                    {% for emailSecondaire in user.emailsSecondaires %}
+                        <div class="secondary-email-item" data-email-id="{{ emailSecondaire.id }}">
+                            <div class="email-info">
+                                <span class="email-address">{{ emailSecondaire.adresseEmail }}</span>
+                                <code class="email-hash">{{ emailSecondaire.emailHash }}</code>
+                                <a href="{{ url('app_avatar_by_hash', {'hash': emailSecondaire.emailHash}) }}"
+                                   target="_blank"
+                                   class="email-url-link"
+                                   title="Voir l'avatar">
+                                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                                        <path d="M11 7.667v3.666a.667.667 0 01-.667.667H2.667A.667.667 0 012 11.333V3.667A.667.667 0 012.667 3h3.666M9 2h3.333v3.333M6.333 7.667L12 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                </a>
+                            </div>
+                            <button class="btn-delete-email" data-email-id="{{ emailSecondaire.id }}">
+                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                    <path d="M3 4H13M5 4V3C5 2.5 5.5 2 6 2H10C10.5 2 11 2.5 11 3V4M6.5 7V11M9.5 7V11M4 4H12V13C12 13.5 11.5 14 11 14H5C4.5 14 4 13.5 4 13V4Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </button>
+                        </div>
+                    {% else %}
+                        <p class="no-emails-message">Aucun email secondaire configuré</p>
+                    {% endfor %}
+                </div>
+            </div>
+            {% if is_granted("UTILISATEUR_DELETE", user) %}
+            <div class="profile-card-action">
+                <button data-user-id="{{ user.id }}" class="btn-delete-user">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                        <path d="M3 4H13M5 4V3C5 2.5 5.5 2 6 2H10C10.5 2 11 2.5 11 3V4M6.5 7V11M9.5 7V11M4 4H12V13C12 13.5 11.5 14 11 14H5C4.5 14 4 13.5 4 13V4Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    Supprimer le compte
+                </button>
+
+            </div>
+            {% endif %}
+
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const uploadTrigger = document.getElementById('upload-trigger');
+            const uploadSection = document.getElementById('upload-section');
+            const cancelUpload = document.getElementById('cancel-upload');
+            const fileInput = document.getElementById('profile_picture');
+            const fileText = document.getElementById('file-text');
+            const fileNameDisplay = document.getElementById('fileNameDisplay');
+            const dropArea = document.getElementById('dropArea');
+
+            // Toggle upload section
+            if (uploadTrigger) {
+                uploadTrigger.addEventListener('click', function() {
+                    const isVisible = uploadSection.style.display === 'block';
+                    uploadSection.style.display = isVisible ? 'none' : 'block';
+                    if (!isVisible) {
+                        uploadSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    }
+                });
+            }
+
+            if (cancelUpload) {
+                cancelUpload.addEventListener('click', function() {
+                    uploadSection.style.display = 'none';
+                    fileInput.value = '';
+                    fileText.textContent = 'Cliquez pour choisir une image';
+                    fileNameDisplay.style.display = 'none';
+                });
+            }
+
+            if (fileInput) {
+                fileInput.addEventListener('change', function() {
+                    updateFileDisplay(this.files[0]);
+                });
+            }
+
+            if (dropArea) {
+                ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                    dropArea.addEventListener(eventName, preventDefaults, false);
+                });
+
+                function preventDefaults(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }
+
+                ['dragenter', 'dragover'].forEach(eventName => {
+                    dropArea.addEventListener(eventName, () => {
+                        dropArea.style.borderColor = 'var(--primary-color)';
+                        dropArea.style.background = 'rgba(30, 64, 175, 0.05)';
+                    });
+                });
+
+                ['dragleave', 'drop'].forEach(eventName => {
+                    dropArea.addEventListener(eventName, () => {
+                        dropArea.style.borderColor = '';
+                        dropArea.style.background = '';
+                    });
+                });
+
+                dropArea.addEventListener('drop', function(e) {
+                    const dt = e.dataTransfer;
+                    const files = dt.files;
+                    if (files.length > 0) {
+                        fileInput.files = files;
+                        updateFileDisplay(files[0]);
+                    }
+                });
+            }
+
+            function updateFileDisplay(file) {
+                if (file) {
+                    const fileName = file.name;
+                    const fileSize = (file.size / 1024 / 1024).toFixed(2);
+                    fileNameDisplay.innerHTML = `
+                        <div class="file-selected">
+                            <span class="file-icon">✓</span>
+                            <div class="file-info">
+                                <strong>${fileName}</strong>
+                                <small>${fileSize} Mo</small>
+                            </div>
+                        </div>
+                    `;
+                    fileNameDisplay.style.display = 'block';
+                } else {
+                    fileNameDisplay.style.display = 'none';
+                }
+            }
+
+            // Copy URL
+            const copyBtn = document.getElementById('copy-url-btn');
+            if (copyBtn) {
+                copyBtn.addEventListener('click', function() {
+                    const urlText = document.getElementById('avatar-url').textContent;
+                    const copyIcon = document.getElementById('copy-icon');
+                    const checkIcon = document.getElementById('check-icon');
+
+                    navigator.clipboard.writeText(urlText).then(function() {
+                        copyIcon.style.display = 'none';
+                        checkIcon.style.display = 'block';
+                        copyBtn.classList.add('copied');
+
+                        setTimeout(function() {
+                            copyIcon.style.display = 'block';
+                            checkIcon.style.display = 'none';
+                            copyBtn.classList.remove('copied');
+                        }, 2000);
+                    });
+                });
+            }
+
+            // Toggle visibility
+            const toggleBtn = document.getElementById('toggle-visibility-btn');
+            if (toggleBtn) {
+                toggleBtn.addEventListener('click', function() {
+                    const statusBadge = document.getElementById('visibility-status');
+                    const button = this;
+
+                    fetch('{{ path('app_profile_picture_toggle_visibility') }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    })
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.success) {
+                                // Update badge
+                                if (data.isVisible) {
+                                    statusBadge.className = 'visibility-badge badge-visible';
+                                    statusBadge.innerHTML = `
+                                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                                        <circle cx="7" cy="7" r="1.5" fill="currentColor"/>
+                                        <path d="M2 7C2 7 3.5 4.5 7 4.5C10.5 4.5 12 7 12 7C12 7 10.5 9.5 7 9.5C3.5 9.5 2 7 2 7Z" stroke="currentColor" stroke-width="1.5"/>
+                                    </svg>
+                                    Profil visible
+                                `;
+                                    button.innerHTML = `
+                                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                        <path d="M8 3C5 3 3 5.5 3 8C3 10.5 5 13 8 13C11 13 13 10.5 13 8C13 5.5 11 3 8 3Z" stroke="currentColor" stroke-width="1.5"/>
+                                        <path d="M3 3L13 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                                    </svg>
+                                    Masquer
+                                `;
+                                } else {
+                                    statusBadge.className = 'visibility-badge badge-hidden';
+                                    statusBadge.innerHTML = `
+                                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                                        <path d="M7 3C4.5 3 2.5 5 2.5 7C2.5 9 4.5 11 7 11C9.5 11 11.5 9 11.5 7C11.5 5 9.5 3 7 3Z" stroke="currentColor" stroke-width="1.5"/>
+                                        <path d="M2.5 2.5L11.5 11.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                                    </svg>
+                                    Profil masqué
+                                `;
+                                    button.innerHTML = `
+                                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                        <circle cx="8" cy="8" r="2" fill="currentColor"/>
+                                        <path d="M2 8C2 8 4 5 8 5C12 5 14 8 14 8C14 8 12 11 8 11C4 11 2 8 2 8Z" stroke="currentColor" stroke-width="1.5"/>
+                                    </svg>
+                                    Afficher
+                                `;
+                                }
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Error:', error);
+                        });
+                });
+            }
+
+            // Gestion des emails secondaires
+            const addEmailBtn = document.getElementById('add-email-btn');
+            const newEmailInput = document.getElementById('new-email-input');
+            const secondaryEmailsList = document.getElementById('secondary-emails-list');
+
+            if (addEmailBtn && newEmailInput) {
+                addEmailBtn.addEventListener('click', async function() {
+                    const email = newEmailInput.value.trim();
+
+                    if (!email) {
+                        alert('Veuillez saisir une adresse email');
+                        return;
+                    }
+
+                    // Validation email basique
+                    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                    if (!emailRegex.test(email)) {
+                        alert('Adresse email invalide');
+                        return;
+                    }
+
+                    try {
+                        const response = await fetch('{{ path('app_profile_email_add') }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify({ email: email })
+                        });
+
+                        const data = await response.json();
+
+                        if (data.success) {
+                            // Supprimer le message "Aucun email"
+                            const noEmailsMsg = secondaryEmailsList.querySelector('.no-emails-message');
+                            if (noEmailsMsg) {
+                                noEmailsMsg.remove();
+                            }
+
+                            // Ajouter le nouvel email à la liste
+                            const emailItem = document.createElement('div');
+                            emailItem.className = 'secondary-email-item';
+                            emailItem.dataset.emailId = data.email.id;
+                            emailItem.innerHTML = `
+                                <div class="email-info">
+                                    <span class="email-address">${data.email.adresse}</span>
+                                    <code class="email-hash">${data.email.hash}</code>
+                                    <a href="${data.email.url}"
+                                       target="_blank"
+                                       class="email-url-link"
+                                       title="Voir l'avatar">
+                                        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                                            <path d="M11 7.667v3.666a.667.667 0 01-.667.667H2.667A.667.667 0 012 11.333V3.667A.667.667 0 012.667 3h3.666M9 2h3.333v3.333M6.333 7.667L12 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                        </svg>
+                                    </a>
+                                </div>
+                                <button class="btn-delete-email" data-email-id="${data.email.id}">
+                                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                        <path d="M3 4H13M5 4V3C5 2.5 5.5 2 6 2H10C10.5 2 11 2.5 11 3V4M6.5 7V11M9.5 7V11M4 4H12V13C12 13.5 11.5 14 11 14H5C4.5 14 4 13.5 4 13V4Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                </button>
+                            `;
+
+                            secondaryEmailsList.appendChild(emailItem);
+                            newEmailInput.value = '';
+
+                            // Flash message (si vous avez un système de flash messages)
+                            alert(data.message);
+                        } else {
+                            alert(data.message);
+                        }
+                    } catch (error) {
+                        console.error('Erreur:', error);
+                        alert('Une erreur est survenue');
+                    }
+                });
+            }
+
+            // Suppression d'email secondaire
+            secondaryEmailsList.addEventListener('click', async function(e) {
+                const deleteBtn = e.target.closest('.btn-delete-email');
+                if (!deleteBtn) return;
+
+                if (!confirm('Supprimer cet email secondaire ?')) {
+                    return;
+                }
+
+                const emailId = deleteBtn.dataset.emailId;
+                const emailItem = deleteBtn.closest('.secondary-email-item');
+
+                try {
+                    const response = await fetch(`/profile/email/delete/${emailId}`, {
+                        method: 'DELETE'
+                    });
+
+                    const data = await response.json();
+
+                    if (data.success) {
+                        emailItem.remove();
+
+                        // Si plus d'emails, afficher le message
+                        if (secondaryEmailsList.querySelectorAll('.secondary-email-item').length === 0) {
+                            secondaryEmailsList.innerHTML = '<p class="no-emails-message">Aucun email secondaire configuré</p>';
+                        }
+
+                        alert(data.message);
+                    } else {
+                        alert(data.message);
+                    }
+                } catch (error) {
+                    console.error('Erreur:', error);
+                    alert('Une erreur est survenue');
+                }
+            });
+        });
+    </script>
+    <script defer type="module" src="{{ asset("js/utilisateurs.js")}}"></script>F
+{% endblock %}

@@ -1,0 +1,340 @@
+{% extends "base.html.twig" %}
+{% block page_title %}Inscription - MyAvatar{% endblock %}
+{% block page_content %}
+    <div class="auth-page">
+        <div class="auth-container">
+            <div class="auth-header">
+                <h1>Créer un compte</h1>
+                <p>Commencez votre aventure avec MyAvatar</p>
+            </div>
+
+            {{ form_start(formulaire, {'attr': {'class': 'auth-form'}}) }}
+            <div class="form-group">
+                {{ form_label(formulaire.login, "Nom d'utilisateur", {'label_attr': {'class': 'form-label'}}) }}
+                {{ form_widget(formulaire.login, {'attr': {'class': 'form-input', 'placeholder': 'johndoe'}}) }}
+                <span class="form-hint">Entre 4 et 20 caractères</span>
+                {{ form_errors(formulaire.login) }}
+            </div>
+
+            <div class="form-group">
+                {{ form_label(formulaire.adresseEmail, "Adresse email", {'label_attr': {'class': 'form-label'}}) }}
+                {{ form_widget(formulaire.adresseEmail, {'attr': {'class': 'form-input', 'placeholder': 'vous@exemple.com'}}) }}
+                <span class="form-hint">Votre email servira à générer votre avatar par défaut</span>
+                {{ form_errors(formulaire.adresseEmail) }}
+            </div>
+
+            <div class="form-group">
+                {{ form_label(formulaire.plainPassword, "Mot de passe", {'label_attr': {'class': 'form-label'}}) }}
+                {{ form_widget(formulaire.plainPassword, {'attr': {'class': 'form-input', 'placeholder': '••••••••'}}) }}
+                <span class="form-hint">8-30 caractères, avec majuscule, minuscule et chiffre</span>
+                {{ form_errors(formulaire.plainPassword) }}
+            </div>
+
+            <div class="form-group">
+                {{ form_label(formulaire.fichierPhotoProfil, "Photo de profil (optionnel)", {'label_attr': {'class': 'form-label'}}) }}
+                <div class="file-upload-area">
+                    <div class="file-upload-icon">📸</div>
+                    <div class="file-upload-text">
+                        <span class="file-upload-primary">Cliquez pour choisir une image</span>
+                        <span class="file-upload-secondary">ou glissez-déposez un fichier</span>
+                    </div>
+                    {{ form_widget(formulaire.fichierPhotoProfil, {
+                        'attr': {
+                            'class': 'file-input-hidden',
+                            'accept': 'image/png, image/jpeg, image/jpg',
+                            'onchange': 'updateFileName(this)'
+                        }
+                    }) }}
+                </div>
+                <span class="form-hint">PNG, JPG ou JPEG, max 2 Mo</span>
+                <div class="file-name-display" id="fileNameDisplay"></div>
+                {{ form_errors(formulaire.fichierPhotoProfil) }}
+            </div>
+
+            <div class="form-actions">
+                {{ form_widget(formulaire.inscription, {
+                    'label': 'Créer mon compte',
+                    'attr': {'class': 'btn-submit'}
+                }) }}
+            </div>
+
+            <div class="auth-footer">
+                <p>Vous avez déjà un compte ? <a href="{{ path('connexion') }}">Se connecter</a></p>
+            </div>
+
+            {{ form_rest(formulaire) }}
+            {{ form_end(formulaire) }}
+        </div>
+    </div>
+
+    <style>
+        .validation-message {
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+            padding: 0.375rem 0.5rem;
+            border-radius: 4px;
+            display: none;
+        }
+        .validation-message.success {
+            color: #059669;
+            background-color: #d1fae5;
+            display: block;
+        }
+        .validation-message.error {
+            color: #dc2626;
+            background-color: #fee2e2;
+            display: block;
+        }
+        .validation-message.checking {
+            color: #2563eb;
+            background-color: #dbeafe;
+            display: block;
+        }
+        .form-input.valid {
+            border-color: #059669;
+        }
+        .form-input.invalid {
+            border-color: #dc2626;
+        }
+    </style>
+    <script>
+        function updateFileName(input) {
+            const display = document.getElementById('fileNameDisplay');
+            if (input.files && input.files[0]) {
+                const fileName = input.files[0].name;
+                const fileSize = (input.files[0].size / 1024 / 1024).toFixed(2);
+                display.innerHTML = `
+            <div class="file-selected">
+                <span class="file-icon">✓</span>
+                <span class="file-info">
+                    <strong>${fileName}</strong>
+                    <small>${fileSize} Mo</small>
+                </span>
+            </div>
+        `;
+                display.style.display = 'block';
+            } else {
+                display.style.display = 'none';
+            }
+        }
+
+        // Vérification AJAX du login et de l'email
+        document.addEventListener('DOMContentLoaded', function() {
+            const loginInput = document.querySelector('input[name="utilisateur[login]"]');
+            const emailInput = document.querySelector('input[name="utilisateur[adresseEmail]"]');
+            const form = document.querySelector('.auth-form');
+            const submitButton = form.querySelector('button[type="submit"]');
+
+            let loginCheckTimeout = null;
+            let emailCheckTimeout = null;
+            let loginValid = false;
+            let emailValid = false;
+            let loginAbortController = null;
+            let emailAbortController = null;
+
+            // Créer les messages de validation
+            const loginValidationMsg = document.createElement('div');
+            loginValidationMsg.className = 'validation-message';
+            loginInput.parentElement.appendChild(loginValidationMsg);
+
+            const emailValidationMsg = document.createElement('div');
+            emailValidationMsg.className = 'validation-message';
+            emailInput.parentElement.appendChild(emailValidationMsg);
+
+            // Fonction pour vérifier le login
+            async function checkLogin(login) {
+                // Annuler la requête précédente si elle existe
+                if (loginAbortController) {
+                    loginAbortController.abort();
+                }
+                loginAbortController = new AbortController();
+
+                if (login.length < 4) {
+                    loginValidationMsg.style.display = 'block';
+                    loginValidationMsg.className = 'validation-message error';
+                    loginValidationMsg.textContent = 'Login trop court (minimum 4 caractères)';
+                    loginInput.classList.remove('valid');
+                    loginInput.classList.add('invalid');
+                    loginValid = false;
+                    return;
+                }
+
+                if (login.length > 20) {
+                    loginValidationMsg.style.display = 'block';
+                    loginValidationMsg.className = 'validation-message error';
+                    loginValidationMsg.textContent = 'Login trop long (maximum 20 caractères)';
+                    loginInput.classList.remove('valid');
+                    loginInput.classList.add('invalid');
+                    loginValid = false;
+                    return;
+                }
+
+                loginValidationMsg.style.display = 'block';
+                loginValidationMsg.className = 'validation-message checking';
+                loginValidationMsg.textContent = 'Vérification en cours...';
+
+                try {
+                    const response = await fetch(Routing.generate('api_check_login'), {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ login: login }),
+                        signal: loginAbortController.signal
+                    });
+
+                    const data = await response.json();
+
+                    if (data.available) {
+                        loginValidationMsg.style.display = 'block';
+                        loginValidationMsg.className = 'validation-message success';
+                        loginValidationMsg.textContent = '✓ ' + data.message;
+                        loginInput.classList.remove('invalid');
+                        loginInput.classList.add('valid');
+                        loginValid = true;
+                    } else {
+                        loginValidationMsg.style.display = 'block';
+                        loginValidationMsg.className = 'validation-message error';
+                        loginValidationMsg.textContent = '✗ ' + data.message;
+                        loginInput.classList.remove('valid');
+                        loginInput.classList.add('invalid');
+                        loginValid = false;
+                    }
+                } catch (error) {
+                    if (error.name === 'AbortError') {
+                        // Requête annulée, on ignore
+                        return;
+                    }
+                    console.error('Erreur lors de la vérification du login:', error);
+                    loginValidationMsg.style.display = 'block';
+                    loginValidationMsg.className = 'validation-message error';
+                    loginValidationMsg.textContent = 'Erreur de vérification';
+                    loginValid = false;
+                }
+            }
+
+            // Fonction pour vérifier l'email
+            async function checkEmail(email) {
+                // Annuler la requête précédente si elle existe
+                if (emailAbortController) {
+                    emailAbortController.abort();
+                }
+                emailAbortController = new AbortController();
+
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+                if (!emailRegex.test(email)) {
+                    emailValidationMsg.style.display = 'block';
+                    emailValidationMsg.className = 'validation-message error';
+                    emailValidationMsg.textContent = 'Format d\'email invalide';
+                    emailInput.classList.remove('valid');
+                    emailInput.classList.add('invalid');
+                    emailValid = false;
+                    return;
+                }
+
+                emailValidationMsg.style.display = 'block';
+                emailValidationMsg.className = 'validation-message checking';
+                emailValidationMsg.textContent = 'Vérification en cours...';
+
+                try {
+                    const response = await fetch(Routing.generate('api_check_email'), {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ email: email }),
+                        signal: emailAbortController.signal
+                    });
+
+                    const data = await response.json();
+
+                    if (data.available) {
+                        emailValidationMsg.style.display = 'block';
+                        emailValidationMsg.className = 'validation-message success';
+                        emailValidationMsg.textContent = '✓ ' + data.message;
+                        emailInput.classList.remove('invalid');
+                        emailInput.classList.add('valid');
+                        emailValid = true;
+                    } else {
+                        emailValidationMsg.style.display = 'block';
+                        emailValidationMsg.className = 'validation-message error';
+                        emailValidationMsg.textContent = '✗ ' + data.message;
+                        emailInput.classList.remove('valid');
+                        emailInput.classList.add('invalid');
+                        emailValid = false;
+                    }
+                } catch (error) {
+                    if (error.name === 'AbortError') {
+                        // Requête annulée, on ignore
+                        return;
+                    }
+                    console.error('Erreur lors de la vérification de l\'email:', error);
+                    emailValidationMsg.style.display = 'block';
+                    emailValidationMsg.className = 'validation-message error';
+                    emailValidationMsg.textContent = 'Erreur de vérification';
+                    emailValid = false;
+                }
+            }
+
+            // Écouter les changements sur le login
+            loginInput.addEventListener('input', function() {
+                const login = this.value.trim();
+
+                if (loginCheckTimeout) {
+                    clearTimeout(loginCheckTimeout);
+                }
+
+                if (login === '') {
+                    loginValidationMsg.style.display = 'none';
+                    loginInput.classList.remove('valid', 'invalid');
+                    loginValid = false;
+                    return;
+                }
+
+                loginCheckTimeout = setTimeout(() => {
+                    checkLogin(login);
+                }, 300);
+            });
+
+            // Écouter les changements sur l'email
+            emailInput.addEventListener('input', function() {
+                const email = this.value.trim();
+
+                if (emailCheckTimeout) {
+                    clearTimeout(emailCheckTimeout);
+                }
+
+                if (email === '') {
+                    emailValidationMsg.style.display = 'none';
+                    emailInput.classList.remove('valid', 'invalid');
+                    emailValid = false;
+                    return;
+                }
+
+                emailCheckTimeout = setTimeout(() => {
+                    checkEmail(email);
+                }, 300);
+            });
+
+            // Empêcher la soumission du formulaire si les champs ne sont pas valides
+            form.addEventListener('submit', function(e) {
+                if (!loginValid || !emailValid) {
+                    e.preventDefault();
+
+                    if (!loginValid && loginInput.value.trim() !== '') {
+                        loginValidationMsg.className = 'validation-message error';
+                        loginValidationMsg.textContent = 'Le login n\'est pas valide';
+                    }
+
+                    if (!emailValid && emailInput.value.trim() !== '') {
+                        emailValidationMsg.className = 'validation-message error';
+                        emailValidationMsg.textContent = 'L\'email n\'est pas valide';
+                    }
+
+                    return false;
+                }
+            });
+        });
+    </script>
+{% endblock %}

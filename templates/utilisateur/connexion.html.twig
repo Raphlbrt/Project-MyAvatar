@@ -1,0 +1,79 @@
+{% extends 'base.html.twig' %}
+{% block page_title %}Connexion - MyAvatar{% endblock %}
+{% block page_content %}
+    <div class="auth-page">
+        <div class="auth-container">
+            <div class="auth-header">
+                <h1>Bon retour !</h1>
+                <p>Connectez-vous pour gérer votre avatar</p>
+            </div>
+
+            <form action="{{ path('connexion') }}" method="post" class="auth-form">
+                <div class="form-group">
+                    <label for="login" class="form-label">Nom d'utilisateur</label>
+                    <input
+                            id="login"
+                            type="text"
+                            name="_username"
+                            value="{{ lastUsername }}"
+                            class="form-input"
+                            placeholder="johndoe"
+                            required
+                            autofocus
+                    />
+                </div>
+
+                <div class="form-group">
+                    <label for="password" class="form-label">Mot de passe</label>
+                    <input
+                            id="password"
+                            type="password"
+                            name="_password"
+                            class="form-input"
+                            placeholder="••••••••"
+                            required
+                    />
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-submit">
+                        Se connecter
+                    </button>
+                </div>
+
+                <div class="auth-footer">
+                    <p>Pas encore de compte ? <a href="{{ path('inscription') }}">Créer un compte</a></p>
+                </div>
+
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+            </form>
+        </div>
+
+        <div class="auth-benefits">
+            <h3>Pourquoi MyAvatar ?</h3>
+            <ul class="benefits-list">
+                <li>
+                    <span class="benefit-icon">✨</span>
+                    <div>
+                        <strong>Un seul avatar</strong>
+                        <p>Utilisable sur tous vos sites préférés</p>
+                    </div>
+                </li>
+                <li>
+                    <span class="benefit-icon">🔒</span>
+                    <div>
+                        <strong>Sécurisé</strong>
+                        <p>Vos données sont protégées</p>
+                    </div>
+                </li>
+                <li>
+                    <span class="benefit-icon">⚡</span>
+                    <div>
+                        <strong>Instantané</strong>
+                        <p>Changez votre avatar en un clic</p>
+                    </div>
+                </li>
+            </ul>
+        </div>
+    </div>
+{% endblock %}

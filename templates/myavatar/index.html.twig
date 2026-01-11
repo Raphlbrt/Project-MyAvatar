@@ -1,0 +1,95 @@
+{% extends 'base.html.twig' %}
+
+{% block page_title %}Accueil - MyAvatar{% endblock %}
+
+{% block page_content %}
+    <div class="hero-section">
+        <div class="hero-content">
+            <h1 class="hero-title">Votre avatar, partout sur le web</h1>
+            <p class="hero-subtitle">
+                MyAvatar vous permet de créer un avatar universel qui vous suit sur tous vos sites préférés.
+                Une seule image, des milliers de possibilités.
+            </p>
+
+            {% if not is_granted('ROLE_USER') %}
+                <div class="hero-actions">
+                    <a href="{{ path('inscription') }}" class="btn btn-hero-primary">Créer mon avatar</a>
+                    <a href="{{ path('connexion') }}" class="btn btn-hero-secondary">Se connecter</a>
+                </div>
+            {% else %}
+                <div class="hero-actions">
+                    <a href="{{ path('app_profile_picture_manage') }}" class="btn btn-hero-primary">Gérer mon profil</a>
+                </div>
+                <p class="hero-welcome">Bon retour, <strong>{{ app.user.login }}</strong> ! 👋</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="features-section">
+        <div class="features-container">
+            <h2 class="section-title">Pourquoi choisir MyAvatar ?</h2>
+
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">🌐</div>
+                    <h3>Universel</h3>
+                    <p>Un seul avatar pour tous vos comptes en ligne. Changez-le une fois, mettez-le à jour partout.</p>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">🔒</div>
+                    <h3>Sécurisé</h3>
+                    <p>Vos données sont protégées et votre vie privée respectée. Vous gardez le contrôle total.</p>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">⚡</div>
+                    <h3>Rapide</h3>
+                    <p>Intégration simple via une URL unique. Pas de configuration compliquée nécessaire.</p>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">🎨</div>
+                    <h3>Personnalisable</h3>
+                    <p>Uploadez votre propre image ou laissez l'avatar par défaut.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="how-it-works-section">
+        <div class="how-container">
+            <h2 class="section-title">Comment ça marche ?</h2>
+
+            <div class="steps-grid">
+                <div class="step-card">
+                    <div class="step-number">1</div>
+                    <h3>Inscrivez-vous</h3>
+                    <p>Créez votre compte gratuitement en quelques secondes avec votre email.</p>
+                </div>
+
+                <div class="step-card">
+                    <div class="step-number">2</div>
+                    <h3>Uploadez votre avatar</h3>
+                    <p>Choisissez une image qui vous représente ou utilisez l'avatar par défaut.</p>
+                </div>
+
+                <div class="step-card">
+                    <div class="step-number">3</div>
+                    <h3>Utilisez-le partout</h3>
+                    <p>Votre avatar est accessible via une URL unique, prêt à être utilisé sur n'importe quel site.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if not is_granted('ROLE_USER') %}
+        <div class="cta-section">
+            <div class="cta-content">
+                <h2>Prêt à commencer ?</h2>
+                <p>Rejoignez des milliers d'utilisateurs qui ont déjà unifié leur présence en ligne.</p>
+                <a href="{{ path('inscription') }}" class="btn btn-cta">Créer mon compte gratuitement</a>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}

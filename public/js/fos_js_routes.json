@@ -1,0 +1,89 @@
+{
+  "base_url": "",
+  "routes": {
+    "delete_utilisateur": {
+      "tokens": [
+        [
+          "variable",
+          "\/",
+          "[^\/]++",
+          "id",
+          true
+        ],
+        [
+          "text",
+          "\/user\/delete"
+        ]
+      ],
+      "defaults": [],
+      "requirements": [],
+      "hosttokens": [],
+      "methods": [
+        "DELETE"
+      ],
+      "schemes": []
+    },
+    "user_edit": {
+      "tokens": [
+        [
+          "text",
+          "\/edit"
+        ],
+        [
+          "variable",
+          "\/",
+          "[^\/]++",
+          "id",
+          true
+        ],
+        [
+          "text",
+          "\/user"
+        ]
+      ],
+      "defaults": [],
+      "requirements": [],
+      "hosttokens": [],
+      "methods": [
+        "PUT",
+        "POST"
+      ],
+      "schemes": []
+    },
+    "api_check_login": {
+      "tokens": [
+        [
+          "text",
+          "\/api\/check-login"
+        ]
+      ],
+      "defaults": [],
+      "requirements": [],
+      "hosttokens": [],
+      "methods": [
+        "POST"
+      ],
+      "schemes": []
+    },
+    "api_check_email": {
+      "tokens": [
+        [
+          "text",
+          "\/api\/check-email"
+        ]
+      ],
+      "defaults": [],
+      "requirements": [],
+      "hosttokens": [],
+      "methods": [
+        "POST"
+      ],
+      "schemes": []
+    }
+  },
+  "prefix": "",
+  "host": "localhost",
+  "port": "",
+  "scheme": "http",
+  "locale": ""
+}

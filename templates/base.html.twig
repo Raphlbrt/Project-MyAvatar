@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <title>{% block page_title %}MyAvatar{% endblock %}</title>
+    <link rel="stylesheet" href="{{ asset('css/styles.css') }}">
+</head>
+<body>
+<header>
+    <div id="header-container" class="center">
+        <a href="{{ path('myavatar') }}" id="logo"><span>MyAvatar</span></a>
+
+        <nav>
+            <a href="{{ path('myavatar') }}">Accueil</a>
+
+            {% if not is_granted('ROLE_USER') %}
+                <a href="{{ path('inscription') }}">Inscription</a>
+                <a href="{{ path('connexion') }}">Connexion</a>
+            {% else %}
+                <a href="{{ path('app_profile_picture_manage') }}" class="user-menu">
+                    <img src="{{ path('app_avatar_by_hash', {'hash': app.user.emailHash}) }}"
+                         alt="Avatar de {{ app.user.login }}"
+                         class="header-avatar">
+                    <span>{{ app.user.login }}</span>
+                </a>
+                <form method="post" action="{{ path('_logout_main') }}" id="logout-form">
+                    <button id="btn-deconnexion">Déconnexion</button>
+                </form>
+            {% endif %}
+            {% if is_granted('ROLE_ADMIN') %}
+                <a href="{{ path('admin_dashboard') }}">Admin Dashboard</a>
+            {% endif %}
+        </nav>
+    </div>
+</header>
+
+<main>
+    <div id="flashes-container">
+        {% for flash in app.flashes('success') %}
+            <div class="flash success">{{ flash }}</div>
+        {% endfor %}
+        {% for flash in app.flashes('error') %}
+            <div class="flash error">{{ flash }}</div>
+        {% endfor %}
+    </div>
+
+    {% block page_content %}{% endblock %}
+</main>
+
+<footer>
+    <p>© {{ "now"|date("Y") }} - MyAvatar | Projet Symfony BUT Informatique</p>
+</footer>
+<script defer src="{{ asset('bundles/fosjsrouting/js/router.min.js') }}"></script>
+<script defer src="{{ path('fos_js_routing_js', { callback: 'fos.Router.setData' }) }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,28 @@
+{% extends 'base.html.twig' %}
+
+{% block page_title %}Admin - Dashboard{% endblock %}
+
+{% block page_content %}
+    <div class="dashboard-page">
+        <div class="dashboard-header">
+            <h1>Gestion des utilisateurs</h1>
+            <p class="dashboard-subtitle">{{ users|length }} utilisateur{{ users|length > 1 ? 's' : '' }} enregistré{{ users|length > 1 ? 's' : '' }}</p>
+        </div>
+
+        <div class="users-list">
+            {% if users|length > 0 %}
+                {% for user in users %}
+                    {{ include('admin/user_card.html.twig', {"user" : user}) }}
+                {% endfor %}
+            {% else %}
+                <div class="empty-state">
+                    <p>Aucun utilisateur enregistré</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    <script defer type="module" src="{{ asset("js/utilisateurs.js")}}"></script>
+{% endblock %}
